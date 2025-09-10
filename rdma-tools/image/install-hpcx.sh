@@ -15,10 +15,12 @@ if [ "${ENV_INSTALL_HPCX}" == "false" ] ; then
 fi
 
 echo "--------------- install hpxc -------------------"
-# example : ENV_DOWNLOAD_HPCX_URL=https://content.mellanox.com/hpc/hpc-x/v2.19/hpcx-v2.19-gcc-mlnx_ofed-ubuntu22.04-cuda12-x86_64.tbz
+# example : ENV_DOWNLOAD_HPCX_URL=https://content.mellanox.com/hpc/hpc-x/v2.19/hpcx-v2.19-gcc-mlnx_ofed-redhat7-cuda12-x86_64.tbz
 HPCX_DEST_DIR="/opt/hpcx"
 HPCX_DISTRIBUTION=$( echo "${ENV_DOWNLOAD_HPCX_URL}" | awk -F'/' '{print $NF}' | sed 's?.tbz??'  )
 echo "download ${HPCX_DISTRIBUTION} from ${ENV_DOWNLOAD_HPCX_URL}"
+
+yum install -y --setopt=tsflags=nodocs bzip2 which
 
 cd /tmp
 wget -q -O - ${ENV_DOWNLOAD_HPCX_URL} | tar xjf -
@@ -58,7 +60,7 @@ rm -rf /tmp/build
 
 echo "--------------- install gdrcopy lib -------------------"
 echo "build gdrcopy with commit ${ENV_GDRCOPY_COMMIT} "
-apt install  -y --no-install-recommends  build-essential devscripts debhelper fakeroot pkg-config dkms unzip
+yum install -y --setopt=tsflags=nodocs gcc gcc-c++ make pkgconfig dkms unzip rpm-build check check-devel
 
 rm -rf /tmp/build || true
 mkdir /tmp/build
@@ -67,31 +69,29 @@ wget --no-check-certificate https://github.com/NVIDIA/gdrcopy/archive/${ENV_GDRC
 unzip *.zip
 ls
 cd gdrcopy*/packages
-CUDA=/usr/local/cuda  ./build-deb-packages.sh -k
+CUDA=/usr/local/cuda  ./build-rpm-packages.sh
 rm -rf /buildGdrcopy || true
 mkdir /buildGdrcopy
-cp  libgdrapi_*.deb  /buildGdrcopy
-cp  gdrcopy-tests_*.deb  /buildGdrcopy
+cp  gdrcopy-*.rpm  /buildGdrcopy
+# cp  libgdrapi-*.rpm  /buildGdrcopy
+# cp  gdrcopy-tests-*.rpm  /buildGdrcopy
 
 
-echo "--------------- install nvbandwidth -------------------"
-echo "build nvbandwidth: ${ENV_VERSION_NVBANDWIDTH}"
-apt install  -y --no-install-recommends  wget cmake
+# echo "--------------- install nvbandwidth -------------------"
+# echo "build nvbandwidth: ${ENV_VERSION_NVBANDWIDTH}"
+# apt install  -y --no-install-recommends  wget cmake
 
-rm -rf /tmp/build || true
-mkdir /tmp/build
-cd /tmp/build
-wget --no-check-certificate https://github.com/NVIDIA/nvbandwidth/archive/refs/tags/${ENV_VERSION_NVBANDWIDTH}.tar.gz
-tar xzvf *.tar.gz
-cd nvbandwidth-*/
-./debian_install.sh
-cmake .
-make
-rm -rf /buildNvbandwidth || true
-mkdir /buildNvbandwidth
-cp nvbandwidth /buildNvbandwidth/
-cd /tmp
-rm -rf /tmp/build
-
-
-
+# rm -rf /tmp/build || true
+# mkdir /tmp/build
+# cd /tmp/build
+# wget --no-check-certificate https://github.com/NVIDIA/nvbandwidth/archive/refs/tags/${ENV_VERSION_NVBANDWIDTH}.tar.gz
+# tar xzvf *.tar.gz
+# cd nvbandwidth-*/
+# ./debian_install.sh
+# cmake .
+# make
+# rm -rf /buildNvbandwidth || true
+# mkdir /buildNvbandwidth
+# cp nvbandwidth /buildNvbandwidth/
+# cd /tmp
+# rm -rf /tmp/build

@@ -13,22 +13,21 @@ echo "build perftest ${ENV_VERSION_PERFTEST}"
 
 # required by perftest
 # Mellanox OFED (latest)
-apt-get update \
-    && apt-get install -y --no-install-recommends wget \
-    && wget -qO - https://www.mellanox.com/downloads/ofed/RPM-GPG-KEY-Mellanox | apt-key add -  \
-    && cd /etc/apt/sources.list.d/ && wget ${ENV_DOWNLOAD_OFED_DEB_SOURCE}
+rm -rf /etc/yum.repos.d/* && \
+    curl -o /etc/yum.repos.d/CentOS-Base.repo http://mirrors.aliyun.com/repo/Centos-7.repo && \
+    sed -i -e '/mirrors.cloud.aliyuncs.com/d' -e '/mirrors.aliyuncs.com/d' /etc/yum.repos.d/CentOS-Base.repo && \
+    curl -o /etc/yum.repos.d/mellanox_mlnx_ofed.repo "${ENV_DOWNLOAD_OFED_DEB_SOURCE}" && \
+    rpm --import https://www.mellanox.com/downloads/ofed/RPM-GPG-KEY-Mellanox && \
+    yum clean all && yum makecache && \
+    yum install -y --setopt=tsflags=nodocs wget libibverbs-devel librdmacm-devel libibumad-devel pciutils-devel libpci-devel automake libtool make
 
-apt-get update
-apt-get install -y --no-install-recommends libibverbs-dev librdmacm-dev libibumad-dev libpci-dev \
-      && apt-get install -y --no-install-recommends automake libtool make
-
-cd /tmp
-rm -rf * || true
-
-wget --no-check-certificate https://github.com/linux-rdma/perftest/archive/refs/tags/${ENV_VERSION_PERFTEST}.tar.gz
-tar xzvf ${ENV_VERSION_PERFTEST}.tar.gz
-cd perftest-${ENV_VERSION_PERFTEST}
-./autogen.sh
-CUDA_H_PATH=`find /usr/local -name "cuda.h"`
-./configure CUDA_H_PATH=${CUDA_H_PATH} -prefix=/buildperftest
-make && make install
+cd /tmp && \
+    wget --no-check-certificate "https://github.com/linux-rdma/perftest/archive/refs/tags/${ENV_VERSION_PERFTEST}.tar.gz" && \
+    tar xzvf "${ENV_VERSION_PERFTEST}.tar.gz" && \
+    cd "perftest-${ENV_VERSION_PERFTEST}" && \
+    ./autogen.sh && \
+    CUDA_H_PATH=$(find /usr/local -name "cuda.h") && \
+    ./configure CUDA_H_PATH="${CUDA_H_PATH}" -prefix=/buildperftest && \
+    make && make install
+    
+rm -rf /tmp/* || true

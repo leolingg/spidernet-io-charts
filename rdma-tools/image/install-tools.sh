@@ -111,76 +111,89 @@ InstallSSH() {
 InstallOfedRepo() {
   # required by perftest
   echo " install ofed lib"
-  apt-get update
   
-  # Mellanox OFED (latest)
-  #wget -qO - https://www.mellanox.com/downloads/ofed/RPM-GPG-KEY-Mellanox | apt-key add -
-  echo "${MELLANOX_PUBLIC_KEY}" | apt-key add -
-
-  cd /etc/apt/sources.list.d/
-  wget --no-check-certificate ${ENV_DOWNLOAD_OFED_DEB_SOURCE}
-  apt-get update
+  # Use yum to install Mellanox OFED variants
+  command -v repoquery >/dev/null 2>&1 || yum install -y --setopt=tsflags=nodocs yum-utils
 
   for ITEM in "infiniband-diags" "rdmacm-utils" "ibverbs-utils"; do
-    VERSION=$(apt-cache show ${ITEM} | grep Version | grep mlnx | awk '{print $2}')
+    case "$ITEM" in
+      infiniband-diags) PKG="infiniband-diags" ;;
+      rdmacm-utils)     PKG="librdmacm-utils" ;;
+      ibverbs-utils)    PKG="libibverbs-utils" ;;
+      *)                PKG="$ITEM" ;;
+    esac
+
+    VERSION=$(repoquery --show-duplicates --pkgnarrow=available --qf '%{version}-%{release}' "${PKG}" 2>/dev/null | grep -i mlnx | tail -n1 || true)
+    if [ -z "${VERSION}" ]; then
+      INSTALLED=$(rpm -q --qf '%{VERSION}-%{RELEASE}\n' "${PKG}" 2>/dev/null | grep -i mlnx | tail -n1 || true)
+      [ -n "${INSTALLED}" ] && VERSION="${INSTALLED}"
+    fi
+
     [ -n "${VERSION}" ] || {
-      echo "error, failed to find mlnx version "
+      echo "error, failed to find mlnx version for ${PKG}"
       exit 1
     }
-    apt-get install -y --no-install-recommends ${ITEM}=${VERSION}
+
+    yum install -y --setopt=tsflags=nodocs "${PKG}-${VERSION}"
   done
 
 }
 
 
 packages=(
-  iproute2
-  smc-tools
-  lshw
+  iproute              # RHEL7: iproute2 -> iproute
+  smc-tools          # not available on RHEL7 base repos
+  lshw                 # from EPEL
   #lspci
   pciutils
-  vim
-  iperf3
+  vim-enhanced         # RHEL7 provides vim via vim-enhanced
+  iperf3               # from EPEL
   # ping
-  iputils-ping
+  iputils              # RHEL7: iputils-ping -> iputils
   arping
-  dnsutils
+  bind-utils           # RHEL7: dnsutils -> bind-utils
   # ssh server
+  openssh
   openssh-server
+  openssh-clients
   curl
-  jq
-  inxi
+  jq                   # from EPEL
+  inxi                 # from EPEL
   hwloc
-  libgomp1
+  libgomp              # RHEL7: libgomp1 -> libgomp
   kmod
   ethtool
   iptables
   #--------------
-  libibverbs-dev
-  libibumad3
-  libibumad-dev
-  librdmacm-dev
+  libibverbs-devel     # RHEL7: -dev -> -devel
+  libibumad            # RHEL7: libibumad3 -> libibumad
+  libibumad-devel      # RHEL7: -dev -> -devel
+  librdmacm-devel      # RHEL7: -dev -> -devel
   # ibdiagnet ibnetdiscover
-  ibutils2
-  ibdump
-  libelf1
-  libltdl7
-  libnuma1
+  ibutils2             # from Mellanox OFED repo
+  ibdump               # from Mellanox OFED repo
+  elfutils-libelf      # RHEL7: libelf1 -> elfutils-libelf
+  libtool-ltdl         # RHEL7: libltdl7 -> libtool-ltdl
+  numactl-libs         # RHEL7: libnuma1 -> numactl-libs
   psmisc
 )
 
-export DEBIAN_FRONTEND=noninteractive
-apt-get update
-apt-get install -y --no-install-recommends wget gnupg2
+# export DEBIAN_FRONTEND=noninteractive
+rm -rf /etc/yum.repos.d/* && \
+  curl -o /etc/yum.repos.d/CentOS-Base.repo http://mirrors.aliyun.com/repo/Centos-7.repo && \
+  sed -i -e '/mirrors.cloud.aliyuncs.com/d' -e '/mirrors.aliyuncs.com/d' /etc/yum.repos.d/CentOS-Base.repo && \
+  curl -o /etc/yum.repos.d/mellanox_mlnx_ofed.repo "${ENV_DOWNLOAD_OFED_DEB_SOURCE}" && \
+  rpm --import https://www.mellanox.com/downloads/ofed/RPM-GPG-KEY-Mellanox && \
+  yum-config-manager --add-repo https://developer.download.nvidia.com/compute/cuda/repos/rhel7/x86_64/cuda-rhel7.repo && \
+  yum clean all && yum makecache && \
+  yum install -y --setopt=tsflags=nodocs epel-release wget gnupg2
 
 # tzdata is one of the dependencies and a timezone must be set
 # to avoid interactive prompt when it is being installed
 ln -fs /usr/share/zoneinfo/UTC /etc/localtime
 
 InstallOfedRepo
-apt-get install -y --no-install-recommends "${packages[@]}"
+yum install -y --setopt=tsflags=nodocs "${packages[@]}"
 InstallSSH
 
-apt-get purge --auto-remove
-apt-get clean
-rm -rf /var/lib/apt/lists/*
+# no apt cache on RHEL/CentOS

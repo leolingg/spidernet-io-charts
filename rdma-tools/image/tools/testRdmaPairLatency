@@ -36,7 +36,7 @@ if ! which ib_write_bw &>/dev/null; then
 fi
 
 CURRENT_FILENAME=$(basename $0)
-ENV_SSH_PORT=${ENV_SSH_PORT:-"2022"}
+ENV_SSH_PORT=${ENV_SSH_PORT:-"22"}
 EXCLUDE_ENDPOINT=${EXCLUDE_ENDPOINT:-""}
 
 BIDIRECTION=${BIDIRECTION:-"false"}

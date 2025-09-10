@@ -18,11 +18,8 @@ InstallNccl() {
 
   cd /tmp
   rm * -rf || true
-  apt-get install -y ca-certificates
-  wget --no-check-certificate ${ENV_CUDA_DEB_SOURCE}
-  dpkg -i *.deb
-  apt-get update
-  apt install --allow-change-held-packages -y libnccl2 libnccl-dev
+  yum-config-manager --add-repo https://developer.download.nvidia.com/compute/cuda/repos/rhel7/x86_64/cuda-rhel7.repo
+  yum install libnccl libnccl-devel libnccl-static -y --setopt=tsflags=nodocs
   rm * -rf || true
 
   echo "ulimit -l 2000000" >>/etc/bash.bashrc
@@ -67,13 +64,13 @@ InstallGdrCopy() {
 }
 
 
-export DEBIAN_FRONTEND=noninteractive
-apt-get update
-apt-get install -y --no-install-recommends wget
+# export DEBIAN_FRONTEND=noninteractive
+# apt-get update
+yum install -y --setopt=tsflags=nodocs wget
 
 InstallNccl
 InstallEnv
 
-apt-get purge --auto-remove
-apt-get clean
-rm -rf /var/lib/apt/lists/*
+# apt-get purge --auto-remove
+# apt-get clean
+# rm -rf /var/lib/apt/lists/*

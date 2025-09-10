@@ -12,14 +12,8 @@ set -o nounset
 echo "build libpcap ${ENV_VERSION_LIBCAP}"
 echo "build tcpdump ${ENV_VERSION_TCPDUMP}"
 
-cd /tmp
-rm -rf * || true
-
-apt-get update
-apt-get install -y --no-install-recommends bison make gcc flex xz-utils
-
-
-#!/bin/bash
+# Install dependencies
+yum install -y --setopt=tsflags=nodocs wget bison make gcc flex xz-utils
 
 # Check if environment variables are defined
 if [ -z "${ENV_VERSION_LIBCAP}" ] || [ -z "${ENV_VERSION_TCPDUMP}" ]; then
@@ -28,12 +22,12 @@ if [ -z "${ENV_VERSION_LIBCAP}" ] || [ -z "${ENV_VERSION_TCPDUMP}" ]; then
 fi
 
 # Download files
-wget --no-check-certificate https://www.tcpdump.org/release/${ENV_VERSION_LIBCAP}.tar.xz || { echo "Failed to download libcap"; exit 1; }
-wget --no-check-certificate https://www.tcpdump.org/release/${ENV_VERSION_TCPDUMP}.tar.xz || { echo "Failed to download tcpdump"; exit 1; }
+cd /tmp
+wget --no-check-certificate "https://www.tcpdump.org/release/${ENV_VERSION_LIBCAP}.tar.xz" || { echo "Failed to download libcap"; exit 1; }
+wget --no-check-certificate "https://www.tcpdump.org/release/${ENV_VERSION_TCPDUMP}.tar.xz" || { echo "Failed to download tcpdump"; exit 1; }
 
-
-echo "========= File List ========="
-ls -lh
+# echo "========= File List ========="
+# ls -lh
 
 # Check if files exist
 if [ ! -f "${ENV_VERSION_LIBCAP}.tar.xz" ] || [ ! -f "${ENV_VERSION_TCPDUMP}.tar.xz" ]; then
@@ -42,17 +36,16 @@ if [ ! -f "${ENV_VERSION_LIBCAP}.tar.xz" ] || [ ! -f "${ENV_VERSION_TCPDUMP}.tar
 fi
 
 # Extract files
-tar -xvf ${ENV_VERSION_LIBCAP}.tar.xz || { echo "Failed to extract libcap"; exit 1; }
-tar -xvf ${ENV_VERSION_TCPDUMP}.tar.xz || { echo "Failed to extract tcpdump"; exit 1; }
+tar -xvf "${ENV_VERSION_LIBCAP}.tar.xz" || { echo "Failed to extract libcap"; exit 1; }
+tar -xvf "${ENV_VERSION_TCPDUMP}.tar.xz" || { echo "Failed to extract tcpdump"; exit 1; }
 
-cd /tmp/${ENV_VERSION_LIBCAP}
+cd "/tmp/${ENV_VERSION_LIBCAP}"
 ./configure 
 make && make install
 
-cd /tmp/${ENV_VERSION_TCPDUMP}
-./configure 
-make && make install
+cd "/tmp/${ENV_VERSION_TCPDUMP}" && \
+./configure && \
+make && make install && \
 echo "installed directory: $(which tcpdump )"
 
-cd /tmp
-rm -rf * || true
+rm -rf /tmp/* || true

@@ -13,7 +13,7 @@ set -o errexit
 set -o nounset
 
 CURRENT_FILENAME=$( basename $0 )
-ENV_SSH_PORT=${ENV_SSH_PORT:-"2022"}
+ENV_SSH_PORT=${ENV_SSH_PORT:-"22"}
 
 PING_COUNT=${PING_COUNT:-"20"}
 

@@ -14,7 +14,7 @@ if ! which iperf3 &>/dev/null; then
 fi
 
 CURRENT_FILENAME=$(basename $0)
-ENV_SSH_PORT=${ENV_SSH_PORT:-"2022"}
+ENV_SSH_PORT=${ENV_SSH_PORT:-"22"}
 
 source /usr/sbin/rdmatools
 source getAllEndpoints

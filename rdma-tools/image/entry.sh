@@ -7,9 +7,9 @@
 source /usr/sbin/rdmatools
 
 
-ENV_SSH_PORT=${ENV_SSH_PORT:-"2022"}
+ENV_SSH_PORT=${ENV_SSH_PORT:-"22"}
 sed -i -E "s/.*Port 22.*/Port ${ENV_SSH_PORT}/" /etc/ssh/sshd_config
-service ssh start
+/usr/bin/ssh-keygen -A && /usr/sbin/sshd || OK
 ulimit -l 2000000
 ulimit -a
 

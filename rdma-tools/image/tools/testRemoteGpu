@@ -17,7 +17,7 @@ if ! which ib_write_bw &>/dev/null; then
 fi
 
 REMOTE_IP=${1:-""}
-ENV_SSH_PORT=${ENV_SSH_PORT:-"2022"}
+ENV_SSH_PORT=${ENV_SSH_PORT:-"22"}
 
 source /usr/sbin/rdmatools
 [ -n "${REMOTE_IP}" ] || REMOTE_IP=$(getOneRemoteEndpoint)

@@ -18,7 +18,7 @@ InstallNccl() {
 
   cd /tmp
   rm * -rf || true
-  yum-config-manager --add-repo https://developer.download.nvidia.com/compute/cuda/repos/rhel7/x86_64/cuda-rhel7.repo
+  yum-config-manager --add-repo https://developer.download.nvidia.com/compute/cuda/repos/rhel9/x86_64/cuda-rhel9.repo
   yum install libnccl libnccl-devel libnccl-static -y --setopt=tsflags=nodocs
   rm * -rf || true
 

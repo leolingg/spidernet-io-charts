@@ -123,7 +123,7 @@ InstallOfedRepo() {
       *)                PKG="$ITEM" ;;
     esac
 
-    VERSION=$(repoquery --show-duplicates --pkgnarrow=available --qf '%{version}-%{release}' "${PKG}" 2>/dev/null | grep -i mlnx | tail -n1 || true)
+    VERSION=$(repoquery --show-duplicates --qf '%{version}-%{release}' "${PKG}" 2>/dev/null | grep -i mlnx | tail -n1 || true)
     if [ -z "${VERSION}" ]; then
       INSTALLED=$(rpm -q --qf '%{VERSION}-%{RELEASE}\n' "${PKG}" 2>/dev/null | grep -i mlnx | tail -n1 || true)
       [ -n "${INSTALLED}" ] && VERSION="${INSTALLED}"
@@ -150,7 +150,7 @@ packages=(
   iperf3               # from EPEL
   # ping
   iputils              # RHEL7: iputils-ping -> iputils
-  arping
+  # arping
   bind-utils           # RHEL7: dnsutils -> bind-utils
   # ssh server
   openssh
@@ -178,13 +178,31 @@ packages=(
   psmisc
 )
 
+ROCKY_REPO="
+[baseos]
+name=Rocky Linux \$releasever - BaseOS
+#mirrorlist=https://mirrors.rockylinux.org/mirrorlist?arch=\$basearch&repo=BaseOS-\$releasever\$rltype
+baseurl=http://dl.rockylinux.org/pub/rocky/\$releasever/BaseOS/\$basearch/os/
+gpgcheck=0
+enabled=1
+
+[appstream]
+name=Rocky Linux \$releasever - AppStream
+#mirrorlist=https://mirrors.rockylinux.org/mirrorlist?arch=\$basearch&repo=AppStream-\$releasever\$rltype
+baseurl=http://dl.rockylinux.org/pub/rocky/\$releasever/AppStream/\$basearch/os/
+gpgcheck=0
+enabled=1
+"
+
 # export DEBIAN_FRONTEND=noninteractive
-rm -rf /etc/yum.repos.d/* && \
-  curl -o /etc/yum.repos.d/CentOS-Base.repo http://mirrors.aliyun.com/repo/Centos-7.repo && \
-  sed -i -e '/mirrors.cloud.aliyuncs.com/d' -e '/mirrors.aliyuncs.com/d' /etc/yum.repos.d/CentOS-Base.repo && \
+# rm -rf /etc/yum.repos.d/* && \
+  # curl -o /etc/yum.repos.d/CentOS-Base.repo http://mirrors.aliyun.com/repo/Centos-7.repo && \
+  # sed -i -e '/mirrors.cloud.aliyuncs.com/d' -e '/mirrors.aliyuncs.com/d' /etc/yum.repos.d/CentOS-Base.repo && \
+echo "${ROCKY_REPO}" > /etc/yum.repos.d/rocky.repo && \
+  rpm -ivh https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm && \
   curl -o /etc/yum.repos.d/mellanox_mlnx_ofed.repo "${ENV_DOWNLOAD_OFED_DEB_SOURCE}" && \
   rpm --import https://www.mellanox.com/downloads/ofed/RPM-GPG-KEY-Mellanox && \
-  yum-config-manager --add-repo https://developer.download.nvidia.com/compute/cuda/repos/rhel7/x86_64/cuda-rhel7.repo && \
+  yum-config-manager --add-repo https://developer.download.nvidia.com/compute/cuda/repos/rhel9/x86_64/cuda-rhel9.repo && \
   yum clean all && yum makecache && \
   yum install -y --setopt=tsflags=nodocs epel-release wget gnupg2
 
@@ -193,7 +211,7 @@ rm -rf /etc/yum.repos.d/* && \
 ln -fs /usr/share/zoneinfo/UTC /etc/localtime
 
 InstallOfedRepo
-yum install -y --setopt=tsflags=nodocs "${packages[@]}"
+yum install --allowerasing -y --setopt=tsflags=nodocs "${packages[@]}"
 InstallSSH
 
 # no apt cache on RHEL/CentOS

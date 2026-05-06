@@ -13,7 +13,7 @@ echo "build libpcap ${ENV_VERSION_LIBCAP}"
 echo "build tcpdump ${ENV_VERSION_TCPDUMP}"
 
 # Install dependencies
-yum install -y --setopt=tsflags=nodocs wget bison make gcc flex xz-utils
+yum install -y --setopt=tsflags=nodocs wget bison make gcc flex xz
 
 # Check if environment variables are defined
 if [ -z "${ENV_VERSION_LIBCAP}" ] || [ -z "${ENV_VERSION_TCPDUMP}" ]; then

@@ -206,6 +206,9 @@ echo "${ROCKY_REPO}" > /etc/yum.repos.d/rocky.repo && \
   yum clean all && yum makecache && \
   yum install -y --setopt=tsflags=nodocs epel-release wget gnupg2
 
+# the base-image(ubi9.6) ships openssl-fips-provider-so (el9_5), whose fips.so file-conflicts with openssl-fips-provider (el9_8) pulled in by rpm-build; yum refuses to remove it (protected by systemd), so use rpm --nodeps.
+rpm -e --nodeps openssl-fips-provider-so || true
+
 # tzdata is one of the dependencies and a timezone must be set
 # to avoid interactive prompt when it is being installed
 ln -fs /usr/share/zoneinfo/UTC /etc/localtime

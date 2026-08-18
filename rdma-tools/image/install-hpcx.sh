@@ -60,6 +60,8 @@ rm -rf /tmp/build
 
 echo "--------------- install gdrcopy lib -------------------"
 echo "build gdrcopy with commit ${ENV_GDRCOPY_COMMIT} "
+# the base-image(ubi9.6) ships openssl-fips-provider-so (el9_5), whose fips.so file-conflicts with openssl-fips-provider (el9_8) pulled in by rpm-build; yum refuses to remove it (protected by systemd), so use rpm --nodeps.
+rpm -e --nodeps openssl-fips-provider-so || true
 yum install -y --setopt=tsflags=nodocs gcc gcc-c++ make pkgconfig dkms unzip rpm-build check check-devel
 
 rm -rf /tmp/build || true

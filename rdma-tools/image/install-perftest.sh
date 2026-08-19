@@ -38,13 +38,14 @@ echo "${ROCKY_REPO}" > /etc/yum.repos.d/rocky.repo && \
     yum clean all && yum makecache && \
     yum install -y --nobest --setopt=tsflags=nodocs wget libibverbs-devel librdmacm-devel libibumad-devel pciutils-devel automake libtool make
 
-cd /tmp && \
-    wget --no-check-certificate "https://github.com/linux-rdma/perftest/archive/refs/tags/${ENV_VERSION_PERFTEST}.tar.gz" && \
-    tar xzvf "${ENV_VERSION_PERFTEST}.tar.gz" && \
-    cd "perftest-${ENV_VERSION_PERFTEST}" && \
-    ./autogen.sh && \
-    CUDA_H_PATH=$(find /usr/local -name "cuda.h") && \
-    ./configure CUDA_H_PATH="${CUDA_H_PATH}" -prefix=/buildperftest && \
-    make && make install
+cd /tmp
+wget --no-check-certificate "https://github.com/linux-rdma/perftest/archive/refs/tags/${ENV_VERSION_PERFTEST}.tar.gz"
+tar xzvf "${ENV_VERSION_PERFTEST}.tar.gz"
+cd "perftest-${ENV_VERSION_PERFTEST}"
+./autogen.sh
+CUDA_H_PATH=$(find /usr/local -name "cuda.h")
+./configure CUDA_H_PATH="${CUDA_H_PATH}" -prefix=/buildperftest
+make -j$(nproc)
+make install
     
 rm -rf /tmp/* || true

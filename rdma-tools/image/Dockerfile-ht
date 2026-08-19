@@ -15,18 +15,16 @@ RUN cd /server && go build -o echo-server ./main.go
 
 #============= build tools============
 
-FROM nvidia/cuda:12.4.0-devel-ubi9 as buildtools
+FROM nvidia/cuda:13.0.2-devel-ubi9 as buildtools
 # TARGETOS is an automatic platform ARG enabled by Docker BuildKit.
 ARG TARGETOS
 # TARGETARCH is an automatic platform ARG enabled by Docker BuildKit.
 ARG TARGETARCH
 
-ENV ENV_VERSION_PERFTEST=24.04.0-0.41
+ENV ENV_VERSION_PERFTEST=25.10.0-0.128
 ENV ENV_DOWNLOAD_OFED_DEB_SOURCE=https://linux.mellanox.com/public/repo/mlnx_ofed/24.10-4.1.4.0/rhel9.6/mellanox_mlnx_ofed.repo
-ENV ENV_VERSION_CUDA_SAMPLE=v12.4
-# ENV ENV_GDRCOPY_COMMIT=1366e20d140c5638fcaa6c72b373ac69f7ab2532
+ENV ENV_VERSION_NVBANDWIDTH=v0.10.0
 ENV ENV_GDRCOPY_COMMIT=75f24806239b6e481240e517fdb022f26b90ab0b
-ENV ENV_VERSION_NVBANDWIDTH=v0.5
 
 # build perftest
 # Mellanox OFED (latest): required by perftest
@@ -43,19 +41,18 @@ RUN chmod +x /install-tcpdump.sh && /install-tcpdump.sh
 
 # install hpcx and nccltest
 ENV ENV_DOWNLOAD_HPCX_URL=https://content.mellanox.com/hpc/hpc-x/v2.19/hpcx-v2.19-gcc-mlnx_ofed-redhat9-cuda12-x86_64.tbz
-ENV ENV_VERSION_NCCLTEST=v2.13.10
+ENV ENV_VERSION_NCCLTEST=v2.19.7
 COPY /install-hpcx.sh /install-hpcx.sh
 RUN chmod +x /install-hpcx.sh && export ENV_INSTALL_HPCX=true && /install-hpcx.sh
 
 # make fake directory when ENV_INSTALL_HPCX=false
 RUN mkdir /opt/hpcx || true 
 RUN mkdir /buildGdrcopy || true 
-RUN mkdir /buildNvbandwidth || true 
-RUN mkdir /buildCudaSample || true 
-RUN mkdir /buildnccltest || true 
+RUN mkdir /buildNvbandwidth || true
+RUN mkdir /buildnccltest || true
 
 #========== root image ==============
-FROM nvidia/cuda:12.4.0-runtime-ubi9 as rootfs
+FROM nvidia/cuda:13.0.2-runtime-ubi9 as rootfs
 
 # TARGETOS is an automatic platform ARG enabled by Docker BuildKit.
 ARG TARGETOS
@@ -69,8 +66,7 @@ ENV GIT_COMMIT_TIME=${GIT_COMMIT_TIME}
 ARG VERSION
 ENV VERSION=${VERSION}
 
-ENV LD_LIBRARY_PATH=/usr/local/cuda-12.4/compat:/usr/lib/x86_64-linux-gnu
-# ENV ENV_CUDA_DEB_SOURCE=https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.0-1_all.deb
+ENV LD_LIBRARY_PATH=/usr/local/cuda-13.0/compat:/usr/lib/x86_64-linux-gnu
 ENV ENV_DOWNLOAD_OFED_DEB_SOURCE=https://linux.mellanox.com/public/repo/mlnx_ofed/24.10-4.1.4.0/rhel9.6/mellanox_mlnx_ofed.repo
 
 ENV OMPI_ALLOW_RUN_AS_ROOT=1
@@ -94,7 +90,6 @@ ENV FORCE_BUILD=1
 COPY --from=buildtools /buildperftest/bin/*   /usr/bin/
 COPY --from=buildtools /buildnccltest/*       /usr/bin/
 COPY --from=buildtools /opt/hpcx              /opt/hpcx
-COPY --from=buildtools /buildCudaSample/*     /usr/bin/
 COPY --from=buildtools /buildGdrcopy          /buildGdrcopy
 COPY --from=buildtools /buildNvbandwidth/*     /usr/bin/
 COPY --from=buildtools /usr/local/bin/tcpdump  /usr/local/bin/tcpdump
@@ -129,8 +124,8 @@ ENV OSHMEM_HOME=/opt/hpcx/ompi
 ENV OPAL_PREFIX=/opt/hpcx/ompi
 ENV OLD_PATH=/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ENV PATH=/opt/hpcx/sharp/bin:/opt/hpcx/clusterkit/bin:/opt/hpcx/hcoll/bin:/opt/hpcx/ucc/bin:/opt/hpcx/ucx/bin:/opt/hpcx/ompi/bin:/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-ENV OLD_LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda-12.4/compat:/usr/lib/x86_64-linux-gnu
-ENV LD_LIBRARY_PATH=/usr/local/cuda-12.4/compat:/usr/lib/x86_64-linux-gnu:/opt/hpcx/nccl_rdma_sharp_plugin/lib:/opt/hpcx/ucc/lib/ucc:/opt/hpcx/ucc/lib:/opt/hpcx/ucx/lib/ucx:/opt/hpcx/ucx/lib:/opt/hpcx/sharp/lib:/opt/hpcx/hcoll/lib:/opt/hpcx/ompi/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64
+ENV OLD_LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda-13.0/compat:/usr/lib/x86_64-linux-gnu
+ENV LD_LIBRARY_PATH=/usr/local/cuda-13.0/compat:/usr/lib/x86_64-linux-gnu:/opt/hpcx/nccl_rdma_sharp_plugin/lib:/opt/hpcx/ucc/lib/ucc:/opt/hpcx/ucc/lib:/opt/hpcx/ucx/lib/ucx:/opt/hpcx/ucx/lib:/opt/hpcx/sharp/lib:/opt/hpcx/hcoll/lib:/opt/hpcx/ompi/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64
 ENV OLD_LIBRARY_PATH=/usr/local/cuda/lib64/stubs
 ENV LIBRARY_PATH=/opt/hpcx/nccl_rdma_sharp_plugin/lib:/opt/hpcx/ompi/lib:/opt/hpcx/sharp/lib:/opt/hpcx/ucc/lib:/opt/hpcx/ucx/lib:/opt/hpcx/hcoll/lib:/opt/hpcx/ompi/lib:/usr/local/cuda/lib64/stubs
 ENV OLD_CPATH=""
@@ -138,10 +133,10 @@ ENV CPATH=/opt/hpcx/ompi/include:/opt/hpcx/ucc/include:/opt/hpcx/ucx/include:/op
 ENV PKG_CONFIG_PATH=/opt/hpcx/hcoll/lib/pkgconfig:/opt/hpcx/sharp/lib/pkgconfig:/opt/hpcx/ucx/lib/pkgconfig:/opt/hpcx/ompi/lib/pkgconfig:
 # End of auto-generated paths
 
-ENV ENV_BASEIMAGE_CUDA_VERISON=12.4.0
+ENV ENV_BASEIMAGE_CUDA_VERISON=13.0.2
 ENV ENV_BASEIMAGE_OS_VERISON=ubi9
-ENV ENV_VERSION_PERFTEST=24.04.0-0.41
-ENV ENV_VERSION_NCCLTEST=v2.13.10
+ENV ENV_VERSION_PERFTEST=25.10.0-0.128
+ENV ENV_VERSION_NCCLTEST=v2.19.7
 ENV ENV_VERSION_HPCX=v2.19
 
 RUN chmod +x /entry.sh

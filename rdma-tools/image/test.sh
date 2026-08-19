@@ -14,8 +14,7 @@ if [ "${ENV_INSTALL_HPCX}" == "true" ] ; then
     source /opt/hpcx/hpcx-init.sh
     hpcx_load
 
-    # which nvbandwidth &>/dev/null
-    which bandwidthTest &>/dev/null
+    which nvbandwidth &>/dev/null
 
     all_reduce_perf -h
     mpirun --allow-run-as-root -h

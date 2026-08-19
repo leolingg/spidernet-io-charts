@@ -176,6 +176,7 @@ packages=(
   libtool-ltdl         # RHEL7: libltdl7 -> libtool-ltdl
   numactl-libs         # RHEL7: libnuma1 -> numactl-libs
   psmisc
+  boost-program-options  # runtime dependency of nvbandwidth
 )
 
 ROCKY_REPO="
@@ -194,17 +195,17 @@ gpgcheck=0
 enabled=1
 "
 
-# export DEBIAN_FRONTEND=noninteractive
-# rm -rf /etc/yum.repos.d/* && \
-  # curl -o /etc/yum.repos.d/CentOS-Base.repo http://mirrors.aliyun.com/repo/Centos-7.repo && \
-  # sed -i -e '/mirrors.cloud.aliyuncs.com/d' -e '/mirrors.aliyuncs.com/d' /etc/yum.repos.d/CentOS-Base.repo && \
+# the base-image(ubi9.6) ships openssl-fips-provider-so (el9_5), whose fips.so file-conflicts with openssl-fips-provider (el9_8) pulled in by rpm-build; yum refuses to remove it (protected by systemd), so use rpm --nodeps.
+rpm -e --nodeps openssl-fips-provider-so || true
+
 echo "${ROCKY_REPO}" > /etc/yum.repos.d/rocky.repo && \
   rpm -ivh https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm && \
   curl -o /etc/yum.repos.d/mellanox_mlnx_ofed.repo "${ENV_DOWNLOAD_OFED_DEB_SOURCE}" && \
-  rpm --import https://www.mellanox.com/downloads/ofed/RPM-GPG-KEY-Mellanox && \
-  yum-config-manager --add-repo https://developer.download.nvidia.com/compute/cuda/repos/rhel9/x86_64/cuda-rhel9.repo && \
-  yum clean all && yum makecache && \
-  yum install -y --setopt=tsflags=nodocs epel-release wget gnupg2
+  rpm --import https://www.mellanox.com/downloads/ofed/RPM-GPG-KEY-Mellanox
+
+yum-config-manager --add-repo https://developer.download.nvidia.com/compute/cuda/repos/rhel9/x86_64/cuda-rhel9.repo || true
+
+yum clean all && yum makecache
 
 # tzdata is one of the dependencies and a timezone must be set
 # to avoid interactive prompt when it is being installed

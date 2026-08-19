@@ -40,26 +40,31 @@ hpcx_load
 make BUILDDIR=/buildnccltest MPI=1 CUDA_HOME=/usr/local/cuda
 
 
-echo "--------------- install Bandwidthtest -------------------"
-echo "build cuda sample: ${ENV_VERSION_CUDA_SAMPLE}"
+echo "--------------- install nvbandwidth -------------------"
+# bandwidthTest was removed from cuda-samples v12.9+ and v12.8's hardcoded gencode
+# does not support CUDA 13; nvbandwidth is NVIDIA's official successor.
+echo "build nvbandwidth: ${ENV_VERSION_NVBANDWIDTH}"
+yum install -y --setopt=tsflags=nodocs cmake boost-devel
 
 rm -rf /tmp/build || true
 mkdir /tmp/build
 cd /tmp/build
-wget --no-check-certificate https://github.com/NVIDIA/cuda-samples/archive/refs/tags/${ENV_VERSION_CUDA_SAMPLE}.tar.gz
-tar xzvf ${ENV_VERSION_CUDA_SAMPLE}.tar.gz
-cd cuda-samples*/Samples/1_Utilities/bandwidthTest
-make -j20
-ls
-rm -rf /buildCudaSample || true
-mkdir /buildCudaSample
-install bandwidthTest /buildCudaSample/
+wget --no-check-certificate https://github.com/NVIDIA/nvbandwidth/archive/refs/tags/${ENV_VERSION_NVBANDWIDTH}.tar.gz
+tar xzvf *.tar.gz
+cd nvbandwidth-*/
+cmake .
+make -j$(nproc)
+rm -rf /buildNvbandwidth || true
+mkdir /buildNvbandwidth
+install nvbandwidth /buildNvbandwidth/
 cd /tmp
 rm -rf /tmp/build
 
 
 echo "--------------- install gdrcopy lib -------------------"
 echo "build gdrcopy with commit ${ENV_GDRCOPY_COMMIT} "
+# the base-image(ubi9.6) ships openssl-fips-provider-so (el9_5), whose fips.so file-conflicts with openssl-fips-provider (el9_8) pulled in by rpm-build; yum refuses to remove it (protected by systemd), so use rpm --nodeps.
+rpm -e --nodeps openssl-fips-provider-so || true
 yum install -y --setopt=tsflags=nodocs gcc gcc-c++ make pkgconfig dkms unzip rpm-build check check-devel
 
 rm -rf /tmp/build || true
@@ -75,23 +80,3 @@ mkdir /buildGdrcopy
 cp  gdrcopy-*.rpm  /buildGdrcopy
 # cp  libgdrapi-*.rpm  /buildGdrcopy
 # cp  gdrcopy-tests-*.rpm  /buildGdrcopy
-
-
-# echo "--------------- install nvbandwidth -------------------"
-# echo "build nvbandwidth: ${ENV_VERSION_NVBANDWIDTH}"
-# apt install  -y --no-install-recommends  wget cmake
-
-# rm -rf /tmp/build || true
-# mkdir /tmp/build
-# cd /tmp/build
-# wget --no-check-certificate https://github.com/NVIDIA/nvbandwidth/archive/refs/tags/${ENV_VERSION_NVBANDWIDTH}.tar.gz
-# tar xzvf *.tar.gz
-# cd nvbandwidth-*/
-# ./debian_install.sh
-# cmake .
-# make
-# rm -rf /buildNvbandwidth || true
-# mkdir /buildNvbandwidth
-# cp nvbandwidth /buildNvbandwidth/
-# cd /tmp
-# rm -rf /tmp/build
